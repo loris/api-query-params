@@ -298,7 +298,7 @@ const aqp = (query = '', options = {}) => {
     params = query;
   }
 
-  options.blacklist = options.blacklist || [];
+  options = { ...options, blacklist: [...(options.blacklist || [])] };
 
   operators.forEach(({ operator, method, defaultKey }) => {
     const key = options[`${operator}Key`] || defaultKey;

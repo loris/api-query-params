@@ -299,6 +299,20 @@ test('filter: ignore blacklisted keys', (t) => {
   t.deepEqual(res.filter, { key2: 'value2' });
 });
 
+test('options: do not mutate the options object between calls', (t) => {
+  const options = {};
+  aqp('key1=value1', options);
+  aqp('key1=value1', options);
+  t.deepEqual(options, {});
+});
+
+test('options: do not mutate the given blacklist', (t) => {
+  const options = { blacklist: ['key1'] };
+  const res = aqp('key1=value1&key2=value2', options);
+  t.deepEqual(res.filter, { key2: 'value2' });
+  t.deepEqual(options, { blacklist: ['key1'] });
+});
+
 test('filter: ignore all but whitelisted keys', (t) => {
   const res = aqp('key1>value1&key2=value2&!key3', {
     whitelist: ['key2'],
