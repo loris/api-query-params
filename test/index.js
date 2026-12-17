@@ -424,6 +424,18 @@ test('populate', (t) => {
   t.deepEqual(res.population, [{ path: 'a' }, { path: 'b' }, { path: 'c' }]);
 });
 
+test('populate: handle and deduplicate literal path names', (t) => {
+  const { population } = aqp({
+    populate: 'toString,author,constructor,toString',
+  });
+
+  t.deepEqual(population, [
+    { path: 'toString' },
+    { path: 'author' },
+    { path: 'constructor' },
+  ]);
+});
+
 test('populate (nested)', (t) => {
   const res = aqp('populate=a,b.b1,c.c1.c2');
   t.truthy(res);
