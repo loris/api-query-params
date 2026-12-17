@@ -143,7 +143,7 @@ const getProjection = (projection) => {
 };
 
 const getPopulation = (population, params, options) => {
-  const cache = {};
+  const cache = Object.create(null);
   const maxDepth = options.populationMaxDepth;
 
   function iterateLevels(levels, prevLevels = [], depth = 1) {

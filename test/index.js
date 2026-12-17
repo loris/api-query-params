@@ -615,3 +615,15 @@ test('populate: no depth limit when populationMaxDepth is not set (fix #141)', (
     },
   ]);
 });
+
+test('populate: do not change Object.prototype', (t) => {
+  aqp('populate=__proto__.a');
+  aqp('populate=__proto__&fields=undefined.b');
+
+  const { populate, select } = {};
+  delete Object.prototype.populate;
+  delete Object.prototype.select;
+
+  t.is(populate, undefined);
+  t.is(select, undefined);
+});
