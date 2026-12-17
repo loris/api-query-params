@@ -196,7 +196,7 @@ const parseFilter = (filter) => {
   throw new Error(`Invalid JSON string: ${filter}`);
 };
 
-const getFilter = (filter, params, options) => {
+const getFilter = (filter, params, options, blacklist) => {
   const parsedFilter = filter ? parseFilter(filter) : {};
   return Object.keys(params)
     .map((val) => {
@@ -215,7 +215,7 @@ const getFilter = (filter, params, options) => {
     .filter(
       ({ key }) =>
         !FORBIDDEN_FILTER_KEYS.includes(key) &&
-        !options.blacklist.includes(key) &&
+        !blacklist.includes(key) &&
         (!options.whitelist || options.whitelist.includes(key))
     )
     .reduce((result, { prefix, key, op, value: rawValue }) => {
@@ -300,15 +300,15 @@ const aqp = (query = '', options = {}) => {
     params = query;
   }
 
-  options.blacklist = options.blacklist || [];
+  const blacklist = [...(options.blacklist || [])];
 
   operators.forEach(({ operator, method, defaultKey }) => {
     const key = options[`${operator}Key`] || defaultKey;
     const value = params[key];
-    options.blacklist.push(key);
+    blacklist.push(key);
 
     if (value || operator === 'filter') {
-      result[operator] = method(value, params, options);
+      result[operator] = method(value, params, options, blacklist);
     }
   });
 

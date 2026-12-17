@@ -299,6 +299,26 @@ test('filter: ignore blacklisted keys', (t) => {
   t.deepEqual(res.filter, { key2: 'value2' });
 });
 
+test('options: reuse frozen options without a blacklist', (t) => {
+  const options = Object.freeze({});
+
+  t.deepEqual(aqp('name=Ada', options).filter, { name: 'Ada' });
+  t.deepEqual(aqp('name=Lin', options).filter, { name: 'Lin' });
+  t.deepEqual(options, {});
+});
+
+test('options: keep a frozen blacklist and inherited operator keys', (t) => {
+  const options = Object.create({ limitKey: 'max' });
+  options.blacklist = Object.freeze(['private']);
+  Object.freeze(options);
+
+  t.deepEqual(aqp('name=Ada&private=sample&max=3', options), {
+    limit: 3,
+    filter: { name: 'Ada' },
+  });
+  t.deepEqual(options.blacklist, ['private']);
+});
+
 test('filter: ignore all but whitelisted keys', (t) => {
   const res = aqp('key1>value1&key2=value2&!key3', {
     whitelist: ['key2'],
