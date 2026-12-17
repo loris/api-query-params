@@ -310,6 +310,28 @@ test('filter: ignore all but whitelisted keys', (t) => {
   t.deepEqual(res.filter, { key2: 'value2' });
 });
 
+test('filter: ignore reserved keys even when whitelisted', (t) => {
+  const reservedFields = ['__proto__', 'constructor', 'prototype'];
+  const query = Object.fromEntries(reservedFields.map((key) => [key, 'field']));
+  query.filter = Object.fromEntries(
+    reservedFields.map((key) => [key, 'original'])
+  );
+  query.name = 'Ada';
+  const expected = { ...query.filter, name: 'Ada' };
+
+  const { filter } = aqp(query, { whitelist: [...reservedFields, 'name'] });
+
+  t.deepEqual(filter, expected);
+});
+
+test('filter: keep ordinary field names and dotted paths', (t) => {
+  const { filter } = aqp(
+    'prototype=sample&profile.prototype=display&toString=label'
+  );
+
+  t.deepEqual(filter, { 'profile.prototype': 'display', toString: 'label' });
+});
+
 test('skip', (t) => {
   const res = aqp('skip=10');
   t.truthy(res);

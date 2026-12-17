@@ -1,4 +1,4 @@
-
+const FORBIDDEN_FILTER_KEYS = ['__proto__', 'constructor', 'prototype'];
 
 const builtInCasters = {
   boolean: (val) => val === 'true',
@@ -209,16 +209,18 @@ const getFilter = (filter, params, options) => {
         prefix,
         key,
         op: parseOperator(op),
-        value: parseValue(value, key, options),
+        value,
       };
     })
     .filter(
       ({ key }) =>
+        !FORBIDDEN_FILTER_KEYS.includes(key) &&
         !options.blacklist.includes(key) &&
         (!options.whitelist || options.whitelist.includes(key))
     )
-    .reduce((result, { prefix, key, op, value }) => {
-      if (!result[key]) {
+    .reduce((result, { prefix, key, op, value: rawValue }) => {
+      const value = parseValue(rawValue, key, options);
+      if (!Object.hasOwn(result, key) || !result[key]) {
         result[key] = {};
       } else if (typeof result[key] === 'string') {
         result[key] = { $eq: result[key] };
@@ -281,7 +283,7 @@ const aqp = (query = '', options = {}) => {
   let params;
 
   if (typeof query === 'string') {
-    params = {};
+    params = Object.create(null);
     const urlSearchParams = new URLSearchParams(query);
     for (const [key, value] of urlSearchParams.entries()) {
       if (params[key]) {
