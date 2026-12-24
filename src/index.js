@@ -19,14 +19,15 @@ const parseValue = (value, key, options) => {
     return casters[casting[1]](casting[2]);
   }
 
-  // Handle comma-separated regexes: /a/,/b/ or /a,b/,/b,a/
-  if (/^(\/.*?\/[igm]*,)+(\/.*?\/[igm]*)$/.test(value)) {
-    return value.split(/,(?=\/)/).map((part) => parseValue(part, key, options));
-  }
-
   // Match regex operators like /foo_\d+/i
   const regex = value.match(/^\/(.*)\/([igm]*)$/);
   if (regex) {
+    // Check for a list boundary inside the outer slashes (e.g. /a,b/i,/c/).
+    // Repeating the entire pattern can backtrack exponentially on invalid lists.
+    if (/\/[igm]*,\//.test(regex[1])) {
+      return value.split(/,(?=\/)/).map((part) => parseValue(part, key, options));
+    }
+
     return casters.regex(regex[1], regex[2]);
   }
 

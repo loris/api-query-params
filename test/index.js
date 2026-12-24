@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import test from 'ava';
 import aqp from '../src/index.js';
 
@@ -208,6 +209,40 @@ test('filter: $in operator (comma-separated regexes containing commas)', (t) => 
   const res = aqp('key=/a,b/,/b,a/');
   t.truthy(res);
   t.deepEqual(res.filter, { key: { $in: [/a,b/, /b,a/] } });
+});
+
+test('filter: regex lists preserve flags, commas, paths and empty patterns', (t) => {
+  t.deepEqual(aqp('key!=/a,b/i,/c/d/g,//m').filter, {
+    key: { $nin: [/a,b/i, /c\/d/g, /(?:)/m] },
+  });
+});
+
+test('filter: a regex list needs a separate final closing slash', (t) => {
+  t.deepEqual(aqp({ key: '/a/,/i' }).filter, { key: /a\/,/i });
+});
+
+test('filter: malformed regex lists finish within a bounded time', (t) => {
+  // A blocked event loop cannot enforce its own timeout.
+  t.notThrows(() =>
+    execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
+          import assert from 'node:assert/strict';
+          import aqp from './src/index.js';
+          const parts = Array(30).fill('//m');
+          const key = [...parts, '//x'].join(',');
+          const expected = { $in: [...parts.map(() => /(?:)/m), '//x'] };
+          for (const query of ['key=' + key, { key }]) {
+            assert.deepEqual(aqp(query).filter.key, expected);
+          }
+        `,
+      ],
+      { cwd: new URL('../', import.meta.url), timeout: 3000 }
+    )
+  );
 });
 
 test('filter: $nin operator (multiple keys)', (t) => {
